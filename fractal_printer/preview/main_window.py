@@ -1,31 +1,42 @@
 # Main window for the raymarch preview app
-from PyQt6.QtWidgets import QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QFrame, QPushButton, QProgressBar, QLabel
-from PyQt6.QtCore import pyqtSignal
-from fractal_printer.preview.modern_gl_widget import ModernGLWidget
-from fractal_printer.preview.controls_panel import ControlsPanel
-import pyperclip
 import json
 import random
+
+import pyperclip
+from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtGui import QKeySequence, QShortcut
+from PyQt6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QMainWindow,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from fractal_printer.preview.controls_panel import ControlsPanel
+from fractal_printer.preview.modern_gl_widget import ModernGLWidget
 
 RANDOM_ORDER = 3
 
 DEFAULT_SETTINGS = {
     "coefficients": [
-        [0,0,0,0],
-        [0,0,0,0],
-        [1.0,0,0,0],
-        [0,0,0,0],
-        [0,0,0,0],
-        [0,0,0,0],
-        [0,0,0,0],
-        [0,0,0,0],
-        [0,0,0,0]
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [1.0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
     ],
     "power": 2,
     "slice": 0.0,
     "offset": 0.005,
-    "iterations": 20
+    "iterations": 20,
 }
+
 
 def _format_settings(settings):
     keys = list(settings.keys())
@@ -47,11 +58,12 @@ def _format_settings(settings):
 
 class MainWindow(QMainWindow):
     viewportResized = pyqtSignal(int, int)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Quaternionic Julia Preview")
         self.resize(800, 600)
-        
+
         # Central widget and layout
         central = QWidget()
         layout = QHBoxLayout()
@@ -106,11 +118,21 @@ class MainWindow(QMainWindow):
 
         # Put in the default values
         self.controls_panel.set_controls(DEFAULT_SETTINGS)
-        
+
+        # Setup keyboard shortcuts
+        self.undo_shortcut = QShortcut(QKeySequence("Ctrl+Z"), self)
+        self.undo_shortcut.activated.connect(self.controls_panel.undo)
+        self.redo_shortcut = QShortcut(QKeySequence("Ctrl+Y"), self)
+        self.redo_shortcut.activated.connect(self.controls_panel.redo)
+        self.copy_shortcut = QShortcut(QKeySequence("Ctrl+C"), self)
+        self.copy_shortcut.activated.connect(self.on_copy_settings)
+        self.paste_shortcut = QShortcut(QKeySequence("Ctrl+V"), self)
+        self.paste_shortcut.activated.connect(self.on_paste_settings)
+
         # Call the resize handler to initialize the viewport
         print("Calling the resize event")
         self.resizeEvent(None)
-        
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
         # Emit signal with new size of the GL widget
@@ -142,6 +164,8 @@ class MainWindow(QMainWindow):
 
         for order in range(9):
             if self.controls_panel.coeffs[order].enabledbox.isChecked():
-                settings["coefficients"][order] = [round(random.uniform(-1, 1), 3) for _ in range(4)]
- 
+                settings["coefficients"][order] = [
+                    round(random.uniform(-1, 1), 3) for _ in range(4)
+                ]
+
         self.controls_panel.set_controls(settings)
