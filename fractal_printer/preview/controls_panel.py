@@ -1,4 +1,3 @@
-import json
 from collections import deque
 
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
